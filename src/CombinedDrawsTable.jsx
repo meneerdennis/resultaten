@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
+import { getPeriodDraws, useDraws } from "./DrawsContext.jsx";
 
 function Euro({ value }) {
   return (
@@ -41,10 +40,23 @@ function Pill({ children, type }) {
   );
 }
 
-export default function CombinedDrawsTable() {
-  const [draws, setDraws] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function CombinedDrawsTable({ period = "active" }) {
+  const { lotto, euromillions, loading, error } = useDraws();
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const draws = [
+    ...getPeriodDraws(lotto, "lotto", period).map((draw) => ({
+      ...draw,
+      type: "lotto",
+    })),
+    ...getPeriodDraws(euromillions, "euromillions", period).map((draw) => ({
+      ...draw,
+      type: "euromillions",
+    })),
+  ].sort((a, b) => b.id.localeCompare(a.id));
+  const detailHref = (draw) =>
+    period === "active"
+      ? `#/${draw.type}/${draw.id}`
+      : `#/history/${draw.type}/${draw.id}`;
 
   useEffect(() => {
     const onResize = () => setWindowWidth(window.innerWidth);
@@ -52,42 +64,8 @@ export default function CombinedDrawsTable() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        // Fetch both lotto and euromillions draws
-        const [lottoSnap, euromillionsSnap] = await Promise.all([
-          getDocs(collection(db, "lotto_draws")),
-          getDocs(collection(db, "euromillions_draws")),
-        ]);
-
-        // Combine and format data
-        const lottoData = lottoSnap.docs.map((d) => ({
-          id: d.id,
-          type: "lotto",
-          ...d.data(),
-        }));
-
-        const euromillionsData = euromillionsSnap.docs.map((d) => ({
-          id: d.id,
-          type: "euromillions",
-          ...d.data(),
-        }));
-
-        // Combine and sort by date (newest first)
-        const allDraws = [...lottoData, ...euromillionsData];
-        allDraws.sort((a, b) => b.id.localeCompare(a.id));
-
-        setDraws(allDraws);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        setLoading(false);
-      }
-    })();
-  }, []);
-
   if (loading) return <div>Loading...</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   const isMobile = windowWidth < 900;
 
@@ -144,7 +122,7 @@ export default function CombinedDrawsTable() {
                 }}
               >
                 <a
-                  href={`#/${r.type}/${r.id}`}
+                  href={detailHref(r)}
                   style={{
                     textDecoration: "none",
                     fontWeight: 600,
@@ -215,7 +193,7 @@ export default function CombinedDrawsTable() {
 
               <div style={{ marginTop: 8, textAlign: "right" }}>
                 <a
-                  href={`#/${r.type}/${r.id}`}
+                  href={detailHref(r)}
                   style={{
                     fontSize: "12px",
                     color: r.type === "lotto" ? "#f44336" : "#2196f3",
@@ -307,7 +285,7 @@ export default function CombinedDrawsTable() {
                 <tr key={`${r.type}-${r.id}`}>
                   <td style={{ padding: "12px 8px", fontSize: "14px" }}>
                     <a
-                      href={`#/${r.type}/${r.id}`}
+                      href={detailHref(r)}
                       style={{ textDecoration: "none", fontWeight: 600 }}
                     >
                       {r.id}
@@ -370,7 +348,7 @@ export default function CombinedDrawsTable() {
                     <Euro value={r.total_win} />
                   </td>
                   <td style={{ padding: "12px 8px", fontSize: "14px" }}>
-                    <a href={`#/${r.type}/${r.id}`}>bekijk</a>
+                    <a href={detailHref(r)}>bekijk</a>
                   </td>
                 </tr>
               ))}

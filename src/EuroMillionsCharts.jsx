@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
+import { getActiveDraws, useDraws } from "./DrawsContext.jsx";
 import ChartCard from "./ChartCard.jsx";
 import {
   ResponsiveContainer,
@@ -22,6 +21,7 @@ function euroFmt(v) {
 }
 
 export default function EuroMillionsCharts() {
+  const { euromillions, loading: drawsLoading, error } = useDraws();
   const [cumData, setCumData] = useState([]);
   const [monthData, setMonthData] = useState([]);
   const [monthTicks, setMonthTicks] = useState([]);
@@ -29,25 +29,20 @@ export default function EuroMillionsCharts() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (drawsLoading) return;
+
     (async () => {
-      const snap = await getDocs(collection(db, "euromillions_draws"));
-      const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const rows = getActiveDraws(euromillions, "euromillions");
       if (!rows.length) {
         setCumData([]);
         setMonthData([]);
+        setMonthTicks([]);
+        setYear("vanaf 29-12-2026");
         setLoading(false);
         return;
       }
       rows.sort((a, b) => a.id.localeCompare(b.id)); // ASC
-
-      // recentste jaar
-      const years = Array.from(
-        new Set(rows.map((r) => r.id.slice(0, 4)))
-      ).sort();
-      const targetYear = years[years.length - 1];
-      setYear(targetYear);
-
-      const inYear = rows.filter((r) => r.id.startsWith(targetYear));
+      setYear("vanaf 29-12-2026");
 
       // cumulatieve winst + maandticks
       let running = 0;
@@ -55,7 +50,7 @@ export default function EuroMillionsCharts() {
       const ticks = [];
       let lastMonth = "";
 
-      for (const r of inYear) {
+      for (const r of rows) {
         const val = Number(r.total_win || 0);
         running += val;
 
@@ -70,7 +65,7 @@ export default function EuroMillionsCharts() {
 
       // winst per maand
       const byMonth = new Map();
-      for (const r of inYear) {
+      for (const r of rows) {
         const key = r.id.slice(0, 7);
         const val = Number(r.total_win || 0);
         byMonth.set(key, (byMonth.get(key) || 0) + val);
@@ -84,9 +79,10 @@ export default function EuroMillionsCharts() {
       setMonthTicks(ticks);
       setLoading(false);
     })();
-  }, []);
+  }, [drawsLoading, euromillions]);
 
   if (loading) return <div>Grafieken laden…</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   return (
     <div>

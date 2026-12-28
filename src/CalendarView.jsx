@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
 
 function Euro({ value }) {
   return (
@@ -13,9 +11,7 @@ function Euro({ value }) {
   );
 }
 
-export default function CalendarView({ type, onDateClick }) {
-  const [draws, setDraws] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function CalendarView({ type, draws = [], onDateClick }) {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
 
@@ -24,19 +20,6 @@ export default function CalendarView({ type, onDateClick }) {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-
-  useEffect(() => {
-    (async () => {
-      const collectionName =
-        type === "lotto" ? "lotto_draws" : "euromillions_draws";
-      const snap = await getDocs(collection(db, collectionName));
-      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      setDraws(data);
-      setLoading(false);
-    })();
-  }, [type]);
-
-  if (loading) return <div>Loading calendar...</div>;
 
   // Create a map of dates to winning amounts
   const winsByDate = {};
@@ -97,7 +80,10 @@ export default function CalendarView({ type, onDateClick }) {
     for (let day = 1; day <= daysInMonth; day++) {
       const dateKey = formatDateKey(year, month, day);
       const winAmount = winsByDate[dateKey] || 0;
-      const hasData = winAmount > 0;
+      const hasData = Object.prototype.hasOwnProperty.call(
+        winsByDate,
+        dateKey
+      );
 
       days.push(
         <div

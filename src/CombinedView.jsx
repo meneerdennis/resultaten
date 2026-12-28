@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
+import { getPeriodDraws, useDraws } from "./DrawsContext.jsx";
 
 function Euro({ value }) {
   return (
@@ -89,8 +88,14 @@ function CalendarView({ draws, onDateClick }) {
       const dateKey = formatDateKey(year, month, day);
       const lottoWin = lottoWins[dateKey] || 0;
       const euromillionsWin = euromillionsWins[dateKey] || 0;
-      const hasLottoData = lottoWin > 0;
-      const hasEuroData = euromillionsWin > 0;
+      const hasLottoData = Object.prototype.hasOwnProperty.call(
+        lottoWins,
+        dateKey
+      );
+      const hasEuroData = Object.prototype.hasOwnProperty.call(
+        euromillionsWins,
+        dateKey
+      );
       const hasAnyData = hasLottoData || hasEuroData;
 
       days.push(
@@ -317,50 +322,29 @@ function CalendarView({ draws, onDateClick }) {
   );
 }
 
-export default function CombinedView() {
-  const [draws, setDraws] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        // Fetch both lotto and euromillions draws
-        const [lottoSnap, euromillionsSnap] = await Promise.all([
-          getDocs(collection(db, "lotto_draws")),
-          getDocs(collection(db, "euromillions_draws")),
-        ]);
-
-        // Combine and format data
-        const lottoData = lottoSnap.docs.map((d) => ({
-          id: d.id,
-          type: "lotto",
-          ...d.data(),
-        }));
-
-        const euromillionsData = euromillionsSnap.docs.map((d) => ({
-          id: d.id,
-          type: "euromillions",
-          ...d.data(),
-        }));
-
-        // Combine and sort by date (newest first)
-        const allDraws = [...lottoData, ...euromillionsData];
-        allDraws.sort((a, b) => b.id.localeCompare(a.id));
-
-        setDraws(allDraws);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        setLoading(false);
-      }
-    })();
-  }, []);
+export default function CombinedView({ period = "active" }) {
+  const { lotto, euromillions, loading, error } = useDraws();
 
   if (loading) return <div>Loading...</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   const handleDateClick = (date, type) => {
-    window.location.hash = `#/${type}/${date}`;
+    window.location.hash =
+      period === "active"
+        ? `#/${type}/${date}`
+        : `#/history/${type}/${date}`;
   };
+
+  const draws = [
+    ...getPeriodDraws(lotto, "lotto", period).map((draw) => ({
+      ...draw,
+      type: "lotto",
+    })),
+    ...getPeriodDraws(euromillions, "euromillions", period).map((draw) => ({
+      ...draw,
+      type: "euromillions",
+    })),
+  ];
 
   return <CalendarView draws={draws} onDateClick={handleDateClick} />;
 }

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
 import CalendarView from "./CalendarView.jsx";
+import { getActiveDraws, useDraws } from "./DrawsContext.jsx";
 
 function Euro({ value }) {
   return (
@@ -44,9 +43,11 @@ function Pill({ children }) {
 }
 
 export default function LottoView() {
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { lotto, loading, error } = useDraws();
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const rows = getActiveDraws(lotto, "lotto").sort((a, b) =>
+    b.id.localeCompare(a.id)
+  );
 
   useEffect(() => {
     const onResize = () => setWindowWidth(window.innerWidth);
@@ -55,17 +56,8 @@ export default function LottoView() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      const snap = await getDocs(collection(db, "lotto_draws"));
-      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      data.sort((a, b) => b.id.localeCompare(a.id)); // desc op doc-id (YYYY-MM-DD)
-      setRows(data);
-      setLoading(false);
-    })();
-  }, []);
-
   if (loading) return <div>Loading…</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   const isMobile = windowWidth < 900;
 
@@ -82,6 +74,7 @@ export default function LottoView() {
 
       <CalendarView
         type="lotto"
+        draws={rows}
         onDateClick={(date) => (window.location.hash = `#/lotto/${date}`)}
       />
 

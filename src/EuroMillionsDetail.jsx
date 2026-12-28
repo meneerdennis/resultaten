@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs, doc, getDoc } from "firebase/firestore";
+import { collection, getDocs, doc } from "firebase/firestore";
 import { db } from "./firebase";
+import { useDraws } from "./DrawsContext.jsx";
 
 function Pill({ children, isMatch }) {
   return (
@@ -31,32 +32,45 @@ function Euro({ value }) {
   );
 }
 
-export default function EuroMillionsDetail({ date }) {
+export default function EuroMillionsDetail({ date, backHref = "#/" }) {
+  const { euromillions, loading: drawsLoading } = useDraws();
   const [tickets, setTickets] = useState([]);
   const [drawData, setDrawData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (drawsLoading) return;
+    setDrawData(euromillions.find((draw) => draw.id === date) || null);
+  }, [date, drawsLoading, euromillions]);
 
   useEffect(() => {
     (async () => {
-      const drawDoc = doc(db, "euromillions_draws", date);
-      const drawSnap = await getDoc(drawDoc);
-      if (drawSnap.exists()) {
-        setDrawData(drawSnap.data());
+      setLoading(true);
+      setError(null);
+      try {
+        const drawDoc = doc(db, "euromillions_draws", date);
+        const subcol = collection(drawDoc, "tickets");
+        const snap = await getDocs(subcol);
+        const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setTickets(data);
+      } catch (loadError) {
+        console.error("Error loading EuroMillions tickets:", loadError);
+        setError(
+          "De gespeelde EuroMillions-combinaties konden niet worden geladen."
+        );
+      } finally {
+        setLoading(false);
       }
-
-      const subcol = collection(drawDoc, "tickets");
-      const snap = await getDocs(subcol);
-      const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      setTickets(data);
-      setLoading(false);
     })();
   }, [date]);
 
-  if (loading) return <div>Bezig met laden…</div>;
+  if (loading || drawsLoading) return <div>Bezig met laden…</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   return (
     <div>
-      <a href="#/" style={{ display: "inline-block", marginBottom: 12 }}>
+      <a href={backHref} style={{ display: "inline-block", marginBottom: 12 }}>
         ← Terug naar overzicht
       </a>
       <h2>Trekking {date}</h2>
@@ -137,6 +151,15 @@ export default function EuroMillionsDetail({ date }) {
             </th>
             <th
               style={{
+                textAlign: "left",
+                borderBottom: "1px solid #ddd",
+                padding: 8,
+              }}
+            >
+              Rang
+            </th>
+            <th
+              style={{
                 textAlign: "right",
                 borderBottom: "1px solid #ddd",
                 padding: 8,
@@ -155,7 +178,7 @@ export default function EuroMillionsDetail({ date }) {
               <tr key={t.id}>
                 <td style={{ padding: 8 }}>{t.id}</td>
                 <td style={{ padding: 8 }}>
-                  {t.numbers.map((n) => (
+                  {(t.numbers || []).map((n) => (
                     <Pill key={n} isMatch={winningNumbers.includes(n)}>
                       {n}
                     </Pill>
@@ -168,8 +191,11 @@ export default function EuroMillionsDetail({ date }) {
                     </Pill>
                   ))}
                 </td>
-                <td style={{ padding: 8 }}>{t.matches_numbers}</td>
-                <td style={{ padding: 8 }}>{t.matches_stars}</td>
+                <td style={{ padding: 8 }}>{t.matches_numbers ?? "—"}</td>
+                <td style={{ padding: 8 }}>{t.matches_stars ?? "—"}</td>
+                <td style={{ padding: 8 }}>
+                  {t.rank ?? t.prize_rank ?? t.prize_tier ?? "—"}
+                </td>
                 <td style={{ padding: 8, textAlign: "right" }}>
                   <Euro value={t.win_amount} />
                 </td>

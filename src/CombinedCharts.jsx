@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
+import { getPeriodDraws, useDraws } from "./DrawsContext.jsx";
 import ChartCard from "./ChartCard.jsx";
 import {
   ResponsiveContainer,
@@ -21,55 +20,43 @@ function euroFmt(v) {
   });
 }
 
-export default function CombinedCharts() {
+export default function CombinedCharts({ period = "active" }) {
+  const { lotto, euromillions, loading: drawsLoading, error } = useDraws();
   const [combinedData, setCombinedData] = useState([]);
   const [monthCombinedData, setMonthCombinedData] = useState([]);
   const [monthTicks, setMonthTicks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (drawsLoading) return;
+    setLoading(true);
+
     (async () => {
       try {
-        // Fetch both lottery types
-        const [lottoSnap, euromillionsSnap] = await Promise.all([
-          getDocs(collection(db, "lotto_draws")),
-          getDocs(collection(db, "euromillions_draws")),
-        ]);
-
-        const lottoRows = lottoSnap.docs.map((d) => ({
-          id: d.id,
+        const lottoRows = getPeriodDraws(lotto, "lotto", period).map((draw) => ({
+          ...draw,
           type: "lotto",
-          ...d.data(),
         }));
-
-        const euromillionsRows = euromillionsSnap.docs.map((d) => ({
-          id: d.id,
+        const euromillionsRows = getPeriodDraws(
+          euromillions,
+          "euromillions",
+          period
+        ).map((draw) => ({
+          ...draw,
           type: "euromillions",
-          ...d.data(),
         }));
 
         if (!lottoRows.length && !euromillionsRows.length) {
           setCombinedData([]);
           setMonthCombinedData([]);
+          setMonthTicks([]);
           setLoading(false);
           return;
         }
 
-        // Combine all data and find the most recent year
-        const allRows = [...lottoRows, ...euromillionsRows];
-        allRows.sort((a, b) => a.id.localeCompare(b.id));
-
-        const years = Array.from(
-          new Set(allRows.map((r) => r.id.slice(0, 4)))
-        ).sort();
-        const targetYear = years[years.length - 1];
-
-        const lottoInYear = lottoRows.filter((r) =>
-          r.id.startsWith(targetYear)
-        );
-        const euroInYear = euromillionsRows.filter((r) =>
-          r.id.startsWith(targetYear)
-        );
+        // Keep the entire reset period in the charts, including across years.
+        lottoRows.sort((a, b) => a.id.localeCompare(b.id));
+        euromillionsRows.sort((a, b) => a.id.localeCompare(b.id));
 
         // Process lotto data
         const lottoCum = [];
@@ -77,7 +64,7 @@ export default function CombinedCharts() {
         let lastMonth = "";
         let lottoRunning = 0;
 
-        for (const r of lottoInYear) {
+        for (const r of lottoRows) {
           const val = Number(r.total_win || 0);
           lottoRunning += val;
 
@@ -98,7 +85,7 @@ export default function CombinedCharts() {
         lastMonth = "";
         let euroRunning = 0;
 
-        for (const r of euroInYear) {
+        for (const r of euromillionsRows) {
           const val = Number(r.total_win || 0);
           euroRunning += val;
 
@@ -152,14 +139,14 @@ export default function CombinedCharts() {
 
         // Process monthly data for bar chart
         const lottoByMonth = new Map();
-        for (const r of lottoInYear) {
+        for (const r of lottoRows) {
           const key = r.id.slice(0, 7);
           const val = Number(r.total_win || 0);
           lottoByMonth.set(key, (lottoByMonth.get(key) || 0) + val);
         }
 
         const euroByMonth = new Map();
-        for (const r of euroInYear) {
+        for (const r of euromillionsRows) {
           const key = r.id.slice(0, 7);
           const val = Number(r.total_win || 0);
           euroByMonth.set(key, (euroByMonth.get(key) || 0) + val);
@@ -189,13 +176,20 @@ export default function CombinedCharts() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [drawsLoading, euromillions, lotto, period]);
 
   if (loading) return <div>Grafieken laden…</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   return (
     <div>
-      <ChartCard title="Winst doorheen het jaar">
+      <ChartCard
+        title={
+          period === "active"
+            ? "Winst sinds de start van de actieve periode"
+            : "Winst in de geselecteerde historische periode"
+        }
+      >
         <ResponsiveContainer>
           <LineChart data={combinedData}>
             <CartesianGrid strokeDasharray="3 3" />

@@ -3,19 +3,28 @@ import LottoView from "./LottoView.jsx";
 import EuroMillionsView from "./EuroMillionsView.jsx";
 import EuroMillionsDetail from "./EuroMillionsDetail.jsx";
 import LottoDetail from "./LottoDetail.jsx";
+import DashboardView from "./DashboardView.jsx";
 import CombinedView from "./CombinedView.jsx";
 import CombinedCharts from "./CombinedCharts.jsx";
-import HomeLatest from "./HomeLatest.jsx";
-import CombinedDrawsTable from "./CombinedDrawsTable.jsx";
+import HistoryView from "./HistoryView.jsx";
+import { DrawsProvider } from "./DrawsContext.jsx";
 
 function parseRoute() {
   const hash = window.location.hash.replace(/^#\/?/, "");
   if (!hash) return { section: "home" };
-  const [section, part2] = hash.split("/");
-  return { section, part2 };
+  const [section, part2, part3] = hash.split("/");
+  return { section, part2, part3 };
 }
 
 export default function App() {
+  return (
+    <DrawsProvider>
+      <AppContent />
+    </DrawsProvider>
+  );
+}
+
+function AppContent() {
   const [route, setRoute] = useState(parseRoute());
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
 
@@ -72,8 +81,36 @@ export default function App() {
           Lotto & EuroMillions resultaten
         </h1>
 
+        <nav
+          aria-label="Hoofdnavigatie"
+          style={{ display: "flex", gap: 12, marginBottom: 24 }}
+        >
+          <a
+            href="#/"
+            aria-current={isHome ? "page" : undefined}
+            style={{
+              fontWeight: isHome ? 700 : 400,
+              color: isHome ? "#667eea" : "inherit",
+              textDecoration: "none",
+            }}
+          >
+            Dashboard / Resultaten
+          </a>
+          <a
+            href="#/history"
+            aria-current={route.section === "history" ? "page" : undefined}
+            style={{
+              fontWeight: route.section === "history" ? 700 : 400,
+              color: route.section === "history" ? "#667eea" : "inherit",
+              textDecoration: "none",
+            }}
+          >
+            Vroegere resultaten
+          </a>
+        </nav>
+
         {/* Startpagina: recentste resultaten + 2 kolommen */}
-        {isHome && <HomeLayout />}
+        {isHome && <DashboardView />}
 
         {/* Lotto overzicht pagina */}
         {route.section === "lotto" && !route.part2 && <LottoView />}
@@ -98,113 +135,19 @@ export default function App() {
 
         {/* Combined charts pagina */}
         {route.section === "combined-charts" && <CombinedCharts />}
+
+        {route.section === "history" && !route.part2 && <HistoryView />}
+        {route.section === "history" &&
+          route.part2 === "lotto" &&
+          route.part3 && (
+            <LottoDetail date={route.part3} backHref="#/history" />
+          )}
+        {route.section === "history" &&
+          route.part2 === "euromillions" &&
+          route.part3 && (
+            <EuroMillionsDetail date={route.part3} backHref="#/history" />
+          )}
       </div>
     </div>
   );
 }
-
-/* Home lay-out: bovenaan laatste resultaten, daaronder twee kolommen */
-function HomeLayout() {
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-
-  useEffect(() => {
-    const onResize = () => setWindowWidth(window.innerWidth);
-    window.addEventListener("resize", onResize);
-
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  const isMobile = windowWidth < 900;
-  const isNarrow = windowWidth < 1100;
-
-  return (
-    <>
-      <HomeLatest />
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-          gap: isMobile ? 12 : 16,
-          marginTop: 16,
-          alignItems: "stretch", // Make columns equal height
-        }}
-      >
-        {/* Linker kolom: kalenderview */}
-        <div
-          style={{
-            minWidth: 0, // Allow column to shrink
-            overflow: "hidden", // Prevent overflow
-            display: "flex", // Use flexbox for equal height
-            flexDirection: "column", // Stack content vertically
-          }}
-        >
-          <div
-            style={{
-              ...cardStyle,
-              padding: isNarrow ? 12 : 20, // Reduce padding on narrow screens
-              flex: 1, // Take available space
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <CombinedView />
-          </div>
-        </div>
-
-        {/* Rechter kolom: grafieken */}
-        <div
-          style={{
-            minWidth: 0, // Allow column to shrink
-            overflow: "hidden", // Prevent overflow
-            display: "flex", // Use flexbox for equal height
-            flexDirection: "column", // Stack content vertically
-          }}
-        >
-          <div
-            style={{
-              ...cardStyle,
-              padding: isNarrow ? 12 : 20, // Reduce padding on narrow screens
-              flex: 1, // Take available space
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <CombinedCharts />
-          </div>
-        </div>
-      </div>
-
-      {/* Combined Draws Table Section */}
-      <div
-        style={{
-          marginTop: 16,
-          minWidth: 0,
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            ...cardStyle,
-            padding: isNarrow ? 12 : 20,
-          }}
-        >
-          <CombinedDrawsTable />
-        </div>
-      </div>
-    </>
-  );
-}
-
-/* Modern Design System */
-const cardStyle = {
-  border: "1px solid rgba(102, 126, 234, 0.1)",
-  borderRadius: 16,
-  padding: 20,
-  background: "rgba(255, 255, 255, 0.9)",
-  boxShadow: "0 4px 20px rgba(102, 126, 234, 0.08)",
-  backdropFilter: "blur(10px)",
-  transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-  position: "relative",
-  overflow: "hidden",
-};

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "./firebase";
+import { getPeriodDraws, useDraws } from "./DrawsContext.jsx";
 
 function Pill({ children }) {
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
@@ -58,11 +57,24 @@ function Euro({ value }) {
   );
 }
 
-export default function HomeLatest() {
-  const [lotto, setLotto] = useState(null);
-  const [em, setEm] = useState(null);
-  const [loading, setLoading] = useState(true);
+export default function HomeLatest({ period = "active" }) {
+  const { lotto: allLotto, euromillions: allEuromillions, loading, error } =
+    useDraws();
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const lottoRows = getPeriodDraws(allLotto, "lotto", period).sort((a, b) =>
+    b.id.localeCompare(a.id)
+  );
+  const emRows = getPeriodDraws(
+    allEuromillions,
+    "euromillions",
+    period
+  ).sort((a, b) => b.id.localeCompare(a.id));
+  const lotto = lottoRows[0] || null;
+  const em = emRows[0] || null;
+  const detailHref = (type, date) =>
+    period === "active"
+      ? `#/${type}/${date}`
+      : `#/history/${type}/${date}`;
 
   useEffect(() => {
     const onResize = () => setWindowWidth(window.innerWidth);
@@ -71,32 +83,8 @@ export default function HomeLatest() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      // haal beide collecties op en kies de recentste op basis van doc-id (YYYY-MM-DD)
-      const [lottoSnap, emSnap] = await Promise.all([
-        getDocs(collection(db, "lotto_draws")),
-        getDocs(collection(db, "euromillions_draws")),
-      ]);
-
-      const lottoRows = lottoSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const emRows = emSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-      if (lottoRows.length) {
-        lottoRows.sort((a, b) => b.id.localeCompare(a.id));
-        setLotto(lottoRows[0]);
-      }
-
-      if (emRows.length) {
-        emRows.sort((a, b) => b.id.localeCompare(a.id));
-        setEm(emRows[0]);
-      }
-
-      setLoading(false);
-    })();
-  }, []);
-
   if (loading) return <div>Laatste resultaten laden…</div>;
+  if (error) return <div role="alert">{error}</div>;
 
   const isMobile = windowWidth < 700;
 
@@ -136,7 +124,7 @@ export default function HomeLatest() {
           </h2>
           {lotto && (
             <a
-              href={`#/${"lotto"}/${lotto.id}`}
+              href={detailHref("lotto", lotto.id)}
               style={{
                 fontSize: isMobile ? "13px" : "14px",
                 alignSelf: isMobile ? "flex-end" : "center",
@@ -243,7 +231,7 @@ export default function HomeLatest() {
           </h2>
           {em && (
             <a
-              href={`#/${"euromillions"}/${em.id}`}
+              href={detailHref("euromillions", em.id)}
               style={{
                 fontSize: isMobile ? "13px" : "14px",
                 alignSelf: isMobile ? "flex-end" : "center",
