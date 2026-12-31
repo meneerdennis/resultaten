@@ -1,7 +1,9 @@
 import React from "react";
+import useWindowWidth from "./useWindowWidth.js";
 
 export default function ChartCard({ title, children }) {
-  const isMobile = window.innerWidth < 768;
+  const windowWidth = useWindowWidth();
+  const isMobile = windowWidth < 768;
 
   return (
     <div

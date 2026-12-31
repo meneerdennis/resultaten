@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { collection, getDocs, doc } from "firebase/firestore";
 import { db } from "./firebase";
 import { useDraws } from "./DrawsContext.jsx";
+import useWindowWidth from "./useWindowWidth.js";
 
 function Pill({ children, isMatch }) {
   return (
@@ -38,6 +39,7 @@ export default function EuroMillionsDetail({ date, backHref = "#/" }) {
   const [drawData, setDrawData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const isMobile = useWindowWidth() < 900;
 
   useEffect(() => {
     if (drawsLoading) return;
@@ -101,6 +103,111 @@ export default function EuroMillionsDetail({ date, backHref = "#/" }) {
         </div>
       )}
 
+      {isMobile ? (
+        <div style={{ display: "grid", gap: 12 }}>
+          {tickets.map((t) => {
+            const winningNumbers = drawData?.numbers || [];
+            const winningStars = drawData?.stars || [];
+
+            return (
+              <div
+                key={t.id}
+                style={{
+                  border: "1px solid #eee",
+                  borderRadius: 12,
+                  padding: 12,
+                  background: "#fff",
+                  boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    marginBottom: 8,
+                  }}
+                >
+                  <strong style={{ fontSize: 16 }}>{t.id}</strong>
+                  <span style={{ fontSize: 12, color: "#666" }}>
+                    Rang: {t.rank ?? t.prize_rank ?? t.prize_tier ?? "—"}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: "4px 8px",
+                    marginBottom: 8,
+                  }}
+                >
+                  <strong style={{ fontSize: 13 }}>Nummers:</strong>
+                  {(t.numbers || []).map((n) => (
+                    <Pill
+                      key={n}
+                      isMatch={winningNumbers.includes(n)}
+                    >
+                      {n}
+                    </Pill>
+                  ))}
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: "4px 8px",
+                    marginBottom: 8,
+                  }}
+                >
+                  <strong style={{ fontSize: 13 }}>Sterren:</strong>
+                  {(t.stars || []).map((s) => (
+                    <Pill key={s} isMatch={winningStars.includes(s)}>
+                      ★ {s}
+                    </Pill>
+                  ))}
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    gap: "4px 12px",
+                    fontSize: 14,
+                  }}
+                >
+                  <span>
+                    Juiste cijfers:{" "}
+                    <strong>{t.matches_numbers ?? "—"}</strong>
+                  </span>
+                  <span>
+                    Juiste sterren:{" "}
+                    <strong>{t.matches_stars ?? "—"}</strong>
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: 8,
+                    textAlign: "right",
+                    fontSize: 16,
+                  }}
+                >
+                  Winst:{" "}
+                  <strong>
+                    <Euro value={t.win_amount} />
+                  </strong>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr>
@@ -204,6 +311,7 @@ export default function EuroMillionsDetail({ date, backHref = "#/" }) {
           })}
         </tbody>
       </table>
+      )}
     </div>
   );
 }

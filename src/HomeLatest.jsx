@@ -97,7 +97,7 @@ export default function HomeLatest({ period = "active" }) {
       }}
     >
       {/* Lotto card */}
-      <div style={cardStyle}>
+      <div style={cardStyle(isMobile)}>
         <div
           style={{
             display: "flex",
@@ -204,7 +204,7 @@ export default function HomeLatest({ period = "active" }) {
       </div>
 
       {/* EuroMillions card */}
-      <div style={cardStyle}>
+      <div style={cardStyle(isMobile)}>
         <div
           style={{
             display: "flex",
@@ -331,10 +331,10 @@ export default function HomeLatest({ period = "active" }) {
   );
 }
 
-const cardStyle = {
+const cardStyle = (isMobile) => ({
   border: "1px solid rgba(102, 126, 234, 0.1)",
   borderRadius: 20,
-  padding: window.innerWidth < 700 ? 20 : 24,
+  padding: isMobile ? 20 : 24,
   background: "rgba(255, 255, 255, 0.9)",
   boxShadow: "0 8px 32px rgba(102, 126, 234, 0.1)",
   backdropFilter: "blur(20px)",
@@ -350,4 +350,4 @@ const cardStyle = {
     height: "4px",
     background: "linear-gradient(90deg, #667eea 0%, #764ba2 100%)",
   },
-};
+});

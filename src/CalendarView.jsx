@@ -106,10 +106,12 @@ export default function CalendarView({ type, draws = [], onDateClick }) {
               : "transparent",
             transition: "all 0.2s ease",
             position: "relative",
-            minHeight: isMobile ? "50px" : "60px",
+            minHeight: isMobile ? "56px" : "60px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
+            touchAction: "manipulation",
+            WebkitTapHighlightColor: "transparent",
             "&:hover": hasData
               ? {
                   background: "rgba(102, 126, 234, 0.2)",
@@ -126,7 +128,7 @@ export default function CalendarView({ type, draws = [], onDateClick }) {
           {hasData && (
             <div
               style={{
-                fontSize: isMobile ? "10px" : "12px",
+                fontSize: isMobile ? "11px" : "12px",
                 color: type === "lotto" ? "#f44336" : "#2196f3",
                 fontWeight: "500",
                 marginTop: "2px",

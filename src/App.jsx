@@ -83,12 +83,22 @@ function AppContent() {
 
         <nav
           aria-label="Hoofdnavigatie"
-          style={{ display: "flex", gap: 12, marginBottom: 24 }}
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "8px 12px",
+            marginBottom: 24,
+          }}
         >
           <a
             href="#/"
             aria-current={isHome ? "page" : undefined}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              minHeight: isMobile ? 44 : 32,
+              padding: isMobile ? "8px 12px" : 0,
+              borderRadius: 8,
               fontWeight: isHome ? 700 : 400,
               color: isHome ? "#667eea" : "inherit",
               textDecoration: "none",
@@ -100,6 +110,11 @@ function AppContent() {
             href="#/history"
             aria-current={route.section === "history" ? "page" : undefined}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              minHeight: isMobile ? 44 : 32,
+              padding: isMobile ? "8px 12px" : 0,
+              borderRadius: 8,
               fontWeight: route.section === "history" ? 700 : 400,
               color: route.section === "history" ? "#667eea" : "inherit",
               textDecoration: "none",
