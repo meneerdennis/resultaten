@@ -79,7 +79,8 @@ function CalendarView({ draws, onDateClick }) {
     const days = [];
 
     // Empty cells for days before the first day of the month
-    for (let i = 0; i < firstDay; i++) {
+    const firstDayMonday = (firstDay + 6) % 7;
+    for (let i = 0; i < firstDayMonday; i++) {
       days.push(<div key={`empty-${i}`} className="calendar-day empty"></div>);
     }
 
@@ -234,7 +235,7 @@ function CalendarView({ draws, onDateClick }) {
             minWidth: 0, // Allow container to shrink
           }}
         >
-          {["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"].map((day) => (
+          {["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"].map((day) => (
             <div
               key={day}
               style={{
